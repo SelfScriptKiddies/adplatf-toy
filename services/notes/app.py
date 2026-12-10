@@ -181,7 +181,6 @@ class Handler(BaseHTTPRequestHandler):
 class App:
     def __init__(self, storage):
         self.storage = storage
-        self.fail = False
 
 
 def make_server(host, port, db_path):

@@ -1,21 +1,22 @@
+import json
 import re
 import sys
 import tempfile
 import unittest
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from support import attack_data, checker, free_port, sploit, start_app
-
-ROOT = Path(__file__).resolve().parents[1]
-RECORD = re.compile(r"^[0-9a-f]{16}$")
-FLAG = re.compile(r"^[A-Z0-9]{30}=$")
+from support import attack_data, checker, sploit, start_app
 
 SERVICE = "notes"
 TEAM = "10.77.1.241"
 CHECK = ["check", "redis-host", "redis-pass", TEAM]
-PUSH = ["push", "redis-host", "redis-pass", TEAM, "A" * 30 + "="]
-PULL = ["pull", "redis-host", "redis-pass", TEAM, "A" * 30 + "="]
+PUSH = ["push", "redis-host", "redis-pass", TEAM, "A" * 31 + "="]
+PULL = ["pull", "redis-host", "redis-pass", TEAM, "A" * 31 + "="]
+RECORD = re.compile(r"^[0-9a-f]{16}$")
+FLAG = re.compile(r"^[A-Z0-9]{31}=$")
 
 
 class NotesTests(unittest.TestCase):
@@ -74,8 +75,8 @@ class NotesTests(unittest.TestCase):
         self.assertEqual(pulled["status"], "CORRUPT")
 
     def test_two_live_flags_coexist(self):
-        flag_a = "A" * 30 + "="
-        flag_b = "B" * 30 + "="
+        flag_a = "A" * 31 + "="
+        flag_b = "B" * 31 + "="
         push_a = checker(SERVICE, "push", "h", "p", "10.77.1.241", flag_a, port=self.server.port)
         push_b = checker(SERVICE, "push", "h", "p", "10.77.1.241", flag_b, port=self.server.port)
         self.assertEqual(push_a["status"], "UP")
@@ -88,9 +89,9 @@ class NotesTests(unittest.TestCase):
 
     def test_sploit_steals_the_flag(self):
         pushed = checker(SERVICE, *PUSH, port=self.server.port)
-        url, stop = attack_data({SERVICE: {"10.77.1.241": [pushed["attackData"]]}})
+        url, stop = attack_data({SERVICE: {"127.0.0.1": [pushed["attackData"]]}})
         self.addCleanup(stop)
-        proc = sploit(SERVICE, [TEAM, "--port", str(self.server.port)], url)
+        proc = sploit(SERVICE, ["127.0.0.1", "--port", str(self.server.port)], url)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         flags = [line for line in proc.stdout.splitlines() if line.strip()]
         self.assertTrue(flags)
@@ -99,9 +100,9 @@ class NotesTests(unittest.TestCase):
 
     def test_sploit_ignores_other_victims(self):
         pushed = checker(SERVICE, *PUSH, port=self.server.port)
-        url, stop = attack_data({SERVICE: {"10.77.1.242": [pushed["attackData"]]}})
+        url, stop = attack_data({SERVICE: {"127.0.0.2": [pushed["attackData"]]}})
         self.addCleanup(stop)
-        proc = sploit(SERVICE, [TEAM, "--port", str(self.server.port)], url)
+        proc = sploit(SERVICE, ["127.0.0.1", "--port", str(self.server.port)], url)
         self.assertEqual(proc.returncode, 1)
         self.assertEqual(proc.stdout, "")
 
@@ -112,9 +113,9 @@ class NotesTests(unittest.TestCase):
             {"user": "someone"},
             pushed["attackData"],
         ]
-        url, stop = attack_data({SERVICE: {"10.77.1.241": records}})
+        url, stop = attack_data({SERVICE: {"127.0.0.1": records}})
         self.addCleanup(stop)
-        proc = sploit(SERVICE, [TEAM, "--port", str(self.server.port)], url)
+        proc = sploit(SERVICE, ["127.0.0.1", "--port", str(self.server.port)], url)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         lines = [line for line in proc.stdout.splitlines() if line.strip()]
         self.assertTrue(lines)
@@ -126,6 +127,51 @@ class NotesTests(unittest.TestCase):
         data = checker(SERVICE, *CHECK, port=self.server.port)
         self.assertEqual(set(data), {"status", "output", "attackData"})
         self.assertEqual(data["status"], "DOWN")
+
+    def test_check_uses_only_the_team_address(self):
+        up = checker(SERVICE, *CHECK, port=self.server.port)
+        self.assertEqual(up["status"], "UP")
+        argv = ["check", "redis-host", "redis-pass", "127.0.0.2"]
+        import os
+        env = dict(os.environ)
+        env["ADPLATF_SERVICE_PORT"] = str(self.server.port)
+        import subprocess
+        proc = subprocess.run(
+            [sys.executable, "checkers/notes/checker.py", *argv],
+            capture_output=True, text=True, cwd=str(Path(__file__).resolve().parents[1]),
+            env=env, timeout=60,
+        )
+        self.assertEqual(proc.returncode, 0)
+        data = json.loads(proc.stdout)
+        self.assertEqual(data["status"], "DOWN")
+
+    def test_sploit_uses_the_victim_address(self):
+        pushed = checker(SERVICE, *PUSH, port=self.server.port)
+        url, stop = attack_data({SERVICE: {"127.0.0.2": [pushed["attackData"]]}})
+        self.addCleanup(stop)
+        proc = sploit(SERVICE, ["127.0.0.2", "--port", str(self.server.port)], url)
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(proc.stdout, "")
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_victim_password_is_not_the_record_id(self):
+        pushed = checker(SERVICE, *PUSH, port=self.server.port)
+        attack = pushed["attackData"]
+        body = json.dumps({
+            "username": attack["user"],
+            "password": attack["record"],
+        }).encode()
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.server.port}/api/session",
+            data=body, method="POST",
+        )
+        req.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                status = resp.status
+        except urllib.error.HTTPError as err:
+            status = err.code
+        self.assertEqual(status, 401)
 
 
 if __name__ == "__main__":

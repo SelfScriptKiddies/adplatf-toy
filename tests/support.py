@@ -64,10 +64,15 @@ def start_app(service, tmp_dir, port=None):
 
 def checker(service, *argv, port=18001):
     env = dict(os.environ)
-    # The fixed checker command line carries no port, so the test port
-    # travels in the environment.
+    # The port of the service is the only environment input of the checker,
+    # the team address travels in the command line.
     env["ADPLATF_SERVICE_PORT"] = str(port)
     script = ROOT / "checkers" / service / "checker.py"
+    argv = list(argv)
+    # The checker reaches the service at the team address, so every call
+    # points it at the local test app.
+    if len(argv) >= 4:
+        argv[3] = "127.0.0.1"
     proc = subprocess.run(
         [sys.executable, str(script), *argv],
         capture_output=True,
