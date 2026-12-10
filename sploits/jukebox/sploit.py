@@ -47,8 +47,6 @@ def main(argv):
             track_id = record.get("track")
             if not isinstance(track_id, str) or not TRACK.match(track_id):
                 continue
-            # The stream path needs no session, so the private track of the
-            # victim answers with its audio, the flag.
             status, track = call(base, "GET", f"/stream/{track_id}")
             if status != 200 or not isinstance(track, dict) or not isinstance(track.get("audio"), str):
                 continue

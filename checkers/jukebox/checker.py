@@ -76,7 +76,6 @@ def pull(base, flag):
 
 
 def probe_token(base):
-    # The probe jockey is created on the first check, later checks reuse it.
     code, _ = request(base, "POST", "/api/jockeys",
                       {"jockey": PROBE_JOCKEY, "password": PROBE_PASSWORD})
     if code not in (201, 409):

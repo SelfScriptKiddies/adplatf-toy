@@ -199,7 +199,6 @@ class Handler(BaseHTTPRequestHandler):
                     "value, secret) VALUES (?, ?, ?, ?, ?)",
                     (reading_id, reading_id, account, body["value"], body["secret"]),
                 )
-            # The service assigns both numbers and returns them to the push.
             self.respond(201, {"reading_id": reading_id, "receipt_id": reading_id})
             return
         self.respond(404, {"error": "not found"})

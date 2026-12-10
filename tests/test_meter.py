@@ -182,8 +182,7 @@ class MeterTests(unittest.TestCase):
         pushed = checker(SERVICE, *PUSH, port=self.server.port)
         attack = pushed["attackData"]
         # The attack data shows no account name, so the login comes from
-        # the same derivation the checker uses and the public id is the
-        # only password candidate.
+        # the same derivation the checker uses.
         account, _ = login_from_flag("A" * 31 + "=")
         body = json.dumps({
             "account": account,

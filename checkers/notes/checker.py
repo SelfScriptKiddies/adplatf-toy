@@ -74,7 +74,6 @@ def pull(base, flag):
 
 
 def probe_token(base):
-    # The probe user is created on the first check, later checks reuse it.
     code, _ = request(base, "POST", "/api/users",
                       {"username": PROBE_USER, "password": PROBE_PASSWORD})
     if code not in (201, 409):

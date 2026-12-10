@@ -58,17 +58,21 @@ record of the victim through the missing owner check.
 ## The service `jukebox`
 
 A jukebox service: a jockey registers, signs in and uploads private tracks. The
-vulnerability is that the stream path needs no session, so a private track streams
-without any credentials. The checker pushes the flag as a private track under the
-jockey of the flag, pulls it back to verify it survived, and the sploit streams the
-track of every record of the victim through the missing session check.
+client supplies the id of a track, derived from the flag, so a repeated push and
+a later pull reach the same object with no stored state. The vulnerability is
+that the stream path needs no session, so a private track streams without any
+credentials. The checker pushes the flag as a private track under the jockey of
+the flag and pulls it back as the owner to verify it survived; the sploit streams
+the track of every record of the victim through the missing session check.
 
 ## The service `meter`
 
 A meter service: an account registers, signs in and posts readings carrying a
-secret. The vulnerability is that the receipt path looks the receipt up by number
-with no owner check, so any signed-in account reads it. The checker pushes the flag
-as a reading under the account of the flag, pulls it back through the receipt to
-verify it survived, and the sploit registers an account of its own with a random
-name and password, signs in with it and fetches the receipt of every record of the
-victim.
+secret. The client supplies the reading id, derived from the flag, so a repeated
+push and a later pull reach the same object with no stored state; the service
+assigns the receipt number and today it equals the reading number. The
+vulnerability is that the receipt path looks the receipt up by number with no
+owner check, so any signed-in account reads it. The checker pushes the flag as a
+reading under the account of the flag and pulls it back as the owner to verify it
+survived; the sploit registers an account of its own with a random name and
+password, signs in with it and fetches the receipt of every record of the victim.
