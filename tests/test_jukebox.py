@@ -8,7 +8,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from support import attack_data, checker, sploit, start_app
+from support import attack_data, blocking_proxy, checker, sploit, start_app
 
 SERVICE = "jukebox"
 TEAM = "10.77.1.241"
@@ -60,6 +60,14 @@ class JukeboxTests(unittest.TestCase):
     def test_pull_is_up(self):
         pushed = checker(SERVICE, *PUSH, port=self.server.port)
         pulled = checker(SERVICE, *PULL, port=self.server.port)
+        self.assertEqual(pulled["status"], "UP")
+        self.assertEqual(pulled["attackData"], pushed["attackData"])
+
+    def test_pull_reads_as_the_owner(self):
+        pushed = checker(SERVICE, *PUSH, port=self.server.port)
+        port, stop = blocking_proxy(self.server, "/stream/")
+        self.addCleanup(stop)
+        pulled = checker(SERVICE, *PULL, port=port)
         self.assertEqual(pulled["status"], "UP")
         self.assertEqual(pulled["attackData"], pushed["attackData"])
 

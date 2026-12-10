@@ -5,6 +5,8 @@ import socket
 import subprocess
 import sys
 import threading
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -135,3 +137,54 @@ def attack_data(records):
         server.server_close()
 
     return f"http://127.0.0.1:{port}/attack_data", stop
+
+
+def blocking_proxy(server, blocked_prefix):
+    port = free_port()
+    backend = server.port
+
+    class ProxyHandler(BaseHTTPRequestHandler):
+        def log_message(self, fmt, *args):
+            pass
+
+        def do_GET(self):
+            path = self.path.split("?")[0]
+            if path.startswith(blocked_prefix):
+                body = json.dumps({"error": "blocked"}).encode()
+                self.send_response(403)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            self.proxy("GET")
+
+        def do_POST(self):
+            self.proxy("POST")
+
+        def proxy(self, method):
+            body = self.rfile.read(int(self.headers.get("Content-Length", 0))) or None
+            req = urllib.request.Request(f"http://127.0.0.1:{backend}{self.path}",
+                                         data=body, method=method)
+            for name, value in self.headers.items():
+                req.add_header(name, value)
+            try:
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    raw, status = resp.read(), resp.status
+            except urllib.error.HTTPError as err:
+                raw, status = err.read(), err.code
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+    proxy_server = ThreadingHTTPServer(("127.0.0.1", port), ProxyHandler)
+    proxy_server.daemon_threads = True
+    threading.Thread(target=proxy_server.serve_forever, daemon=True).start()
+
+    def stop():
+        proxy_server.shutdown()
+        proxy_server.server_close()
+
+    return port, stop
