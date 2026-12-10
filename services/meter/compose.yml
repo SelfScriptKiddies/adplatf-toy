@@ -1,0 +1,11 @@
+services:
+  meter:
+    build: .
+    ports:
+      - "18003:8000"
+    volumes:
+      - meter-data:/data
+    restart: unless-stopped
+
+volumes:
+  meter-data:
