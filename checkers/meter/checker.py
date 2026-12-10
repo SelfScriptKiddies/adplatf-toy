@@ -3,8 +3,9 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from _lib import PORT, Failure, login_from_flag, object_id, request, run
+from _lib import Failure, login_from_flag, object_id, request, run, service_port
 
+PORT = service_port(18003)
 PROBE_ACCOUNT = "probe"
 PROBE_PASSWORD = "probe-password"
 

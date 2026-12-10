@@ -6,9 +6,12 @@ import urllib.error
 import urllib.request
 
 KEY = b"adplatf-toy-checkers"
-# The checker command line carries no port, so the port is the only
-# environment input, used by the tests to point the checker at a free port.
-PORT = int(os.environ.get("ADPLATF_SERVICE_PORT", "18001"))
+
+
+def service_port(default):
+    # The checker command line carries no port, so the port is the only
+    # environment input, used by the tests to point the checker at a free port.
+    return int(os.environ.get("ADPLATF_SERVICE_PORT", str(default)))
 
 
 class Failure(Exception):
