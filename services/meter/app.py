@@ -102,6 +102,9 @@ class Handler(BaseHTTPRequestHandler):
             if not row:
                 self.respond(404, {"error": "no such reading"})
                 return
+            if row[1] != account:
+                self.respond(403, {"error": "not your reading"})
+                return
             self.respond(200, {"reading_id": row[0], "owner": row[1], "value": row[2]})
             return
         if path.startswith("/api/receipts/"):
