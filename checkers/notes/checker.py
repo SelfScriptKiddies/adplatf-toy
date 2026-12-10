@@ -54,7 +54,13 @@ def pull(base, flag):
     if not flag:
         raise Failure("CHECKER_ERROR", "pull needs a flag")
     username, password = login_from_flag(flag)
-    token = sign_in(base, username, password)
+    code, body = request(base, "POST", "/api/session",
+                         {"username": username, "password": password})
+    if code == 401:
+        return "CORRUPT", "the user of the flag is gone", None
+    if code != 200:
+        raise Failure("MUMBLE", f"sign in answered {code}")
+    token = body["token"]
     record_id = object_id(flag, "record")[:16]
     code, body = request(base, "GET", f"/api/records/{record_id}",
                          headers={"X-Session": token})
