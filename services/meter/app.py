@@ -95,7 +95,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             with self.server.app.storage.connect() as conn:
                 row = conn.execute(
-                    "SELECT reading_id, account, value FROM readings "
+                    "SELECT reading_id, account, value, secret FROM readings "
                     "WHERE reading_id = ?",
                     (path.split("/")[-1],),
                 ).fetchone()
@@ -105,7 +105,8 @@ class Handler(BaseHTTPRequestHandler):
             if row[1] != account:
                 self.respond(403, {"error": "not your reading"})
                 return
-            self.respond(200, {"reading_id": row[0], "owner": row[1], "value": row[2]})
+            self.respond(200, {"reading_id": row[0], "owner": row[1],
+                               "value": row[2], "secret": row[3]})
             return
         if path.startswith("/api/receipts/"):
             if not self.session_account():

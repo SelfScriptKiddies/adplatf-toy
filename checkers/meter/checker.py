@@ -69,14 +69,12 @@ def pull(base, flag):
         raise Failure("MUMBLE", f"sign in answered {code}")
     token = body["token"]
     reading = reading_id(flag)
-    # Pull finds the reading of the flag through the vulnerability: the
-    # receipt is looked up by number with no owner check.
-    code, body = request(base, "GET", f"/api/receipts/{reading}",
+    code, body = request(base, "GET", f"/api/readings/{reading}",
                          headers={"X-Session": token})
     if code == 404:
         return "CORRUPT", "the reading of the flag is gone", None
     if code != 200:
-        raise Failure("MUMBLE", f"the receipt answered {code}")
+        raise Failure("MUMBLE", f"reading the reading answered {code}")
     if body.get("secret") != flag:
         return "CORRUPT", "the reading holds another flag", None
     return "UP", "pulled the flag back", {"reading_id": reading,
@@ -84,7 +82,6 @@ def pull(base, flag):
 
 
 def probe_token(base):
-    # The probe account is created on the first check, later checks reuse it.
     code, _ = request(base, "POST", "/api/accounts",
                       {"account": PROBE_ACCOUNT, "password": PROBE_PASSWORD})
     if code not in (201, 409):
