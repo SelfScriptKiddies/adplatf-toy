@@ -42,8 +42,6 @@ def main(argv):
     records = data.get(SERVICE, {}).get(victim, [])
     if not isinstance(records, list):
         records = []
-    # The sploit signs in as a user of its own, not as the victim, and reads
-    # every record through the owner check the service is missing.
     username = f"sploit-{secrets.token_hex(6)}"
     password = secrets.token_hex(12)
     try:
