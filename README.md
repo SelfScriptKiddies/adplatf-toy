@@ -30,9 +30,10 @@ python3 checkers/<name>/checker.py <check|push|pull> <redis host> <redis passwor
 ```
 
 The checker prints exactly one JSON object `{"status", "output", "attackData"}` to
-stdout and exits 0 whatever the status. The service host and port come from the
-environment: `ADPLATF_SERVICE_HOST` (default `127.0.0.1`) and `ADPLATF_SERVICE_PORT`
-(default `18001`).
+stdout and exits 0 whatever the status. The checker reaches the service at the team
+address given as the third argument of its command line; the port comes from the
+environment: `ADPLATF_SERVICE_PORT` (default `18001`), so the tests can point the
+checker at a free port.
 
 ## Sploit command line
 
@@ -51,4 +52,5 @@ A small notes service: a user registers, signs in and creates records. The
 vulnerability is that the read path checks the session but never the owner, so any
 signed-in user can read every record. The checker pushes the flag as a record under
 the user of the flag, pulls it back to verify it survived, and the sploit registers
-its own user, signs in and reads every record of the victim.
+a user of its own with a random name and password, signs in with it and reads every
+record of the victim through the missing owner check.

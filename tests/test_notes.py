@@ -74,6 +74,16 @@ class NotesTests(unittest.TestCase):
         pulled = checker(SERVICE, *PULL, port=self.server.port)
         self.assertEqual(pulled["status"], "CORRUPT")
 
+    def test_pull_without_the_user_is_corrupt(self):
+        pushed = checker(SERVICE, *PUSH, port=self.server.port)
+        with self.server.app.storage.connect() as conn:
+            conn.execute(
+                "DELETE FROM users WHERE username = ?", (pushed["attackData"]["user"],)
+            )
+            conn.commit()
+        pulled = checker(SERVICE, *PULL, port=self.server.port)
+        self.assertEqual(pulled["status"], "CORRUPT")
+
     def test_two_live_flags_coexist(self):
         flag_a = "A" * 31 + "="
         flag_b = "B" * 31 + "="
