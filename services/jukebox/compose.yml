@@ -1,0 +1,11 @@
+services:
+  jukebox:
+    build: .
+    ports:
+      - "18002:8000"
+    volumes:
+      - jukebox-data:/data
+    restart: unless-stopped
+
+volumes:
+  jukebox-data:
